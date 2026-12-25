@@ -31,7 +31,7 @@ function taskDialog(task, status) {
   const column = select(COLUMNS.map(([k, n]) => [k, n]), task?.status || status || 'todo');
   dialog.replaceChildren(el('h3', '', task ? T`Задача ${task.id}` : T('Новая задача')), field(T('Название'), title), field(T('Подробности'), note), field(T('Колонка'), column),
     el('div', 'row-line end',
-      task && button(T('Удалить'), () => { dialog.close(); taskOps([{ op: 'remove', id: task.id }]); }),
+      task && button(T('Удалить'), () => { dialog.close(); ask(T`Удалить задачу «${task.title}»?`, T('Задача пропадёт с доски.'), T('Удалить'), () => taskOps([{ op: 'remove', id: task.id }])); }),
       task && button(T('Отдать нейронке'), () => { dialog.close(); newSession(task); }),
       el('span', 'grow'),
       button(T('Отмена'), () => dialog.close()),

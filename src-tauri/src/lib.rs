@@ -91,6 +91,11 @@ fn account_remove(id: String) -> Result<settings::Settings, String> {
 }
 
 #[tauri::command]
+fn account_show(path: String) -> Result<settings::Settings, String> {
+    accounts::show(&path)
+}
+
+#[tauri::command]
 fn account_login(id: String) -> Result<(), String> {
     accounts::login(&id)
 }
@@ -202,7 +207,7 @@ pub fn run() {
         .manage(Arc::new(Store::default()))
         .manage(send::Jobs::default())
         .manage(limits::Cache::default())
-        .invoke_handler(tauri::generate_handler![sessions, chat, processes, limits, free_gateway, open_link, send, create, jobs, stop, sources_found, settings_get, settings_save, models, tasks_get, tasks_apply, attach_save, open_folder, plugins, plugin_set, scan_report, accounts_list, account_add, account_remove, account_login, account_status])
+        .invoke_handler(tauri::generate_handler![sessions, chat, processes, limits, free_gateway, open_link, send, create, jobs, stop, sources_found, settings_get, settings_save, models, tasks_get, tasks_apply, attach_save, open_folder, plugins, plugin_set, scan_report, accounts_list, account_add, account_remove, account_show, account_login, account_status])
         // the window never leaves the bundled page
         .plugin(
             tauri::plugin::Builder::<tauri::Wry>::new("stay")

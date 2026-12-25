@@ -124,6 +124,7 @@ function show(view) {
   applyFilter();
   if (view === 'home') drawOverview();
   if (view === 'settings') drawSettings();
+  if (view === 'hubs') openHubs();
   if (view === 'chats' || view === 'hubs') layout();
   if (view === 'tasks') drawTasks();
 }

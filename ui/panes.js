@@ -237,6 +237,17 @@ function openPane(s, add) {
   if (S.view === view) { layout(); drawRail(); drawList(); } else show(view);
 }
 
+// the lead view shows every lead chat, also one that was never opened from the list
+function openHubs() {
+  for (const hub of S.settings.hubs) {
+    const s = S.sessions?.find((x) => x.id === hub.session);
+    if (!s || panes.length >= MAX_PANES || panes.some((x) => x.id === s.id)) continue;
+    const p = createPane(s);
+    panes.push(p);
+    loadChat(p);
+  }
+}
+
 function closePane(p) {
   const drop = () => {
     const at = panes.indexOf(p);

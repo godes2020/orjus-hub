@@ -108,6 +108,23 @@ pub fn remove(id: &str) -> Result<Settings, String> {
     settings::save(s)
 }
 
+/// Puts a removed account back on the list.
+pub fn show(path: &str) -> Result<Settings, String> {
+    let mut s = settings::load();
+    let folder = PathBuf::from(path);
+    if !s.hidden.iter().any(|h| same(Path::new(h), &folder)) {
+        return Err(l10n("No such account", "Нет такого аккаунта").into());
+    }
+    s.hidden.retain(|h| !same(Path::new(h), &folder));
+    let s = settings::save(s)?;
+    // a folder found on its own is back already; one that was added by hand is added again
+    if claude_roots().iter().any(|(_, p)| same(p, &folder)) || !folder.is_dir() {
+        return Ok(s);
+    }
+    let name = folder.file_name().map(|n| n.to_string_lossy().trim_start_matches(".claude-").to_string()).unwrap_or_default();
+    add(&name, path)
+}
+
 fn folder_of(id: &str) -> Result<PathBuf, String> {
     claude_roots().into_iter().find(|(p, _)| p == id && p != "free").map(|(_, p)| p).ok_or_else(|| l10n("No such account", "Нет такого аккаунта").into())
 }

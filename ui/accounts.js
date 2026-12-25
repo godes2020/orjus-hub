@@ -29,24 +29,48 @@ function accountRow(a) {
   const status = el('span', 'dim', S.accountState[a.id] || '');
   const check = button(T('Проверить вход'), async () => {
     check.disabled = true;
+    check.textContent = T('Проверяю…');
     try {
       const v = await invoke('account_status', { id: a.id });
-      S.accountState[a.id] = v.loggedIn ? T`вход выполнен${v.plan ? ' · ' + v.plan : ''}` : T('вход не выполнен');
+      S.accountState[a.id] = v.loggedIn ? T`вход выполнен${v.plan ? ' · ' + v.plan : ''}` : T('в терминале вход не выполнен');
       if (v.loggedIn) delete S.limits[a.id];
     } catch (e) {
       S.accountState[a.id] = String(e);
     }
+    // the same answer twice must still be seen as an answer
+    toast(`${provider(a.id).name}: ${S.accountState[a.id]}`);
     drawSettings();
   });
   const row = el('div', 'prov', logo(a.id), el('span', 'grow ellipsis', el('b', '', provider(a.id).name), el('div', 'note', a.path)), status,
     button(T('Войти'), () => invoke('account_login', { id: a.id }).catch((e) => toast(String(e), true))), check,
-    !a.main && button(T('Убрать'), async () => {
+    !a.main && button(T('Убрать'), () => askRemove(a)));
+  return accent(row, a.id);
+}
+
+function askRemove(a) {
+  ask(T`Убрать «${provider(a.id).name}» из списка?`, T('Папка и чаты останутся на диске. Вернуть аккаунт можно здесь же, в «Скрытых аккаунтах».'), T('Убрать'), async () => {
+    try {
       await invoke('account_remove', { id: a.id });
       S.filter = 'all';
       await reloadAccounts();
       toast(T('Убран из списка. Папка и чаты остались на диске.'));
-    }));
-  return accent(row, a.id);
+    } catch (e) {
+      toast(String(e), true);
+    }
+  });
+}
+
+function hiddenRows() {
+  if (!S.settings.hidden?.length) return [];
+  return [el('div', 'note', T('Скрытые аккаунты')), ...S.settings.hidden.map((path) => el('div', 'prov', el('span', 'grow ellipsis note', path),
+    button(T('Вернуть'), async () => {
+      try {
+        await invoke('account_show', { path });
+        await reloadAccounts();
+      } catch (e) {
+        toast(String(e), true);
+      }
+    })))];
 }
 
 function accountBlock() {
@@ -75,6 +99,8 @@ function accountBlock() {
   return el('section', 'card', el('h3', '', T('Аккаунты Claude')),
     el('p', 'note', T('У каждого аккаунта своя папка настроек. Вы входите сами в окне терминала: программа не видит пароль и не читает ключи. «Убрать» только прячет аккаунт, файлы остаются.')),
     ...S.accounts.map(accountRow),
+    S.accounts.some((a) => a.main) && el('p', 'note', T('Вход в приложении Claude для компьютера здесь не считается: для отправки из Orjus Hub войдите один раз в терминале (кнопка «Войти»).')),
+    ...hiddenRows(),
     field(T('Название нового аккаунта'), name),
     field(T('Уже есть папка? Впишите полный путь'), folder),
     add,

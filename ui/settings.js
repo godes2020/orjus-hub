@@ -53,6 +53,15 @@ function button(text, click, cls) {
   return b;
 }
 
+// nothing is deleted or taken off a list without a yes
+function ask(title, note, label, run) {
+  const dialog = $('dialog');
+  dialog.onchange = null;
+  dialog.replaceChildren(el('h3', '', title), el('p', 'note', note),
+    el('div', 'row-line end', button(T('Отмена'), () => dialog.close()), button(label, () => { dialog.close(); run(); }, 'primary')));
+  dialog.showModal();
+}
+
 function pluginBlock() {
   const accounts = S.found.claude.filter((c) => c !== 'free');
   if (!accounts.length) return null;
@@ -97,11 +106,11 @@ function themeBlock() {
       i.oninput = () => { custom.colors[key] = i.value; applyTheme(); };
       return field(label, i);
     }),
-    button(T('Удалить тему'), () => {
-      S.settings.themes = S.settings.themes.filter((t) => t !== custom);
+    button(T('Удалить тему'), () => ask(T`Удалить тему «${custom.name}»?`, T('Цвета этой темы пропадут.'), T('Удалить'), () => {
+      S.settings.themes = S.settings.themes.filter((t) => t.id !== custom.id);
       S.settings.theme = 'oled';
       changed();
-    }));
+    })));
   return el('section', 'card',
     el('h3', '', T('Оформление')),
     field(T('Язык'), select([['en', 'English'], ['ru', 'Русский']], LANG, async (v) => {
@@ -159,7 +168,7 @@ function providerBlock() {
   return el('section', 'card',
     el('h3', '', T('Провайдеры')),
     ...S.settings.providers.filter((p) => p.kind !== 'claude').map((p) => accent(el('div', 'prov', logo(p.id), el('span', 'grow ellipsis', `${p.name}: ${p.value}`),
-      button(T('Удалить'), () => { S.settings.providers = S.settings.providers.filter((x) => x !== p); S.filter = 'all'; changed().then(refreshSessions); })), p.id)),
+      button(T('Удалить'), () => ask(T`Удалить провайдера «${p.name}»?`, T('Чаты останутся на диске.'), T('Удалить'), () => { S.settings.providers = S.settings.providers.filter((x) => x.id !== p.id); S.filter = 'all'; changed().then(refreshSessions); }))), p.id)),
     field(T('Название'), input('text', draft.name, (v) => { draft.name = v; })),
     field(T('Логотип'), el('span', 'row-line', preview, select(Object.keys(LOGOS).map((k) => [k, k]), draft.logo, (v) => { draft.logo = v; drawSettings(); }))),
     field(T('Цвет'), input('color', draft.color, (v) => { draft.color = v; })),
@@ -184,7 +193,7 @@ function hubBlock() {
     ...S.settings.hubs.map((hub) => el('div', 'prov', el('span', 'grow ellipsis', hub.name),
       el('label', 'prov-check', input('checkbox', hub.auto, (v) => { hub.auto = v; changed(); }), T(' запускать самому')),
       el('label', 'prov-check', input('checkbox', hub.write, (v) => { hub.write = v; changed(); }), T(' помощникам менять файлы')),
-      button(T('Убрать из главных'), () => { S.settings.hubs = S.settings.hubs.filter((h) => h !== hub); changed(); }))));
+      button(T('Убрать из главных'), () => ask(T`Убрать «${hub.name}» из главных?`, T('Сам чат и его история останутся.'), T('Убрать'), () => { S.settings.hubs = S.settings.hubs.filter((h) => h.session !== hub.session); changed(); })))));
 }
 
 function drawSettings() {

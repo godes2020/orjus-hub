@@ -42,6 +42,7 @@ function openMenu(anchor, items) {
   if (!items.length) return;
   const box = layer('menu-list', anchor);
   box.setAttribute('role', 'listbox');
+  box.onclick = (e) => e.stopPropagation();
   box.style.minWidth = anchor.getBoundingClientRect().width + 'px';
   const menu = { box, anchor, items, at: -1, typed: '', when: 0 };
   menu.nodes = items.map((item, i) => {
@@ -127,7 +128,8 @@ addEventListener('mousedown', (e) => {
   if (menuOpen && !menuOpen.box.contains(e.target) && e.target !== menuOpen.anchor) closeMenu();
 }, true);
 // the click that follows must not reach the handlers that close other popups
-addEventListener('click', (e) => { if (e.target.closest?.('select, .menu-list')) e.stopPropagation(); }, true);
+// (only for the field itself: stopping it here for the list would keep it from the option too)
+addEventListener('click', (e) => { if (e.target.closest?.('select')) e.stopPropagation(); }, true);
 
 addEventListener('keydown', (e) => {
   const sel = e.target.tagName === 'SELECT' ? e.target : null;

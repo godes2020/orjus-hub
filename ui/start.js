@@ -74,6 +74,8 @@ async function start() {
       loadChat(p);
     }
   }
+  // with a lead chat set up, the app opens on it
+  if (S.settings.hubs.length && S.view === 'home') show('hubs');
   drawRail();
   every(5000, refreshSessions);
   // a program installed or connected while the app is open
