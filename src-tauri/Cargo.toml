@@ -1,0 +1,27 @@
+[package]
+name = "orjus-hub"
+version = "0.1.0"
+edition = "2021"
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "2", features = ["custom-protocol"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+regex = "1"
+ruzstd = "0.8"
+sysinfo = "0.33"
+open = "5"
+base64 = "0.22"
+uuid = { version = "1", features = ["v4"] }
+rusqlite = { version = "0.37", features = ["bundled"] }
+
+[profile.release]
+strip = true
+lto = "thin"
+
+[lib]
+name = "orjus_hub"
+path = "src/lib.rs"

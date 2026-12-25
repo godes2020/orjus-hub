@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Orjus Hub</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<nav id="rail" aria-label="Провайдеры"></nav>
+<aside id="side">
+  <header class="side-head">
+    <h1 id="side-title">Все сессии</h1>
+    <span id="side-count" class="dim"></span>
+    <button id="new" class="primary">+ Новая сессия</button>
+    <input id="search" type="search" placeholder="Поиск: название, проект, модель" autocomplete="off" spellcheck="false">
+    <label class="subs dim"><input id="subs" type="checkbox"> показывать субагентов</label>
+  </header>
+  <div id="list" tabindex="0"><div id="list-space"></div></div>
+</aside>
+<main id="main">
+  <section id="overview" class="view"></section>
+  <section id="chats" class="view" hidden>
+    <header class="bar">
+      <button id="toggle-side" title="Скрыть или показать список">☰ Список</button>
+      <span id="bar-count" class="dim grow"></span>
+      <span id="bar-hint" class="dim">Добавить чат на экран: кнопка «+» в списке</span>
+      <button id="new-hub" class="primary" hidden>+ Главный чат</button>
+      <button id="close-all">Закрыть все</button>
+    </header>
+    <div id="grid"></div>
+  </section>
+  <section id="tasks" class="view" hidden></section>
+  <section id="settings" class="view" hidden></section>
+</main>
+<dialog id="dialog"></dialog>
+<script src="i18n.js"></script>
+<script src="logos.js"></script>
+<script src="markdown.js"></script>
+<script src="app.js"></script>
+<script src="popups.js"></script>
+<script src="panes.js"></script>
+<script src="overview.js"></script>
+<script src="settings.js"></script>
+<script src="extras.js"></script>
+<script src="tasks.js"></script>
+<script src="accounts.js"></script>
+<script src="start.js"></script>
+</body>
+</html>
