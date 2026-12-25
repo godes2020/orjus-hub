@@ -50,6 +50,7 @@ function openMenu(anchor, items) {
     node.setAttribute('role', 'option');
     node.setAttribute('aria-selected', String(!!item.chosen));
     node.textContent = item.label;
+    if (item.icon) node.prepend(item.icon);
     node.onpointermove = () => mark(i);
     // the field keeps the focus, so the keyboard goes on working
     node.onmousedown = (e) => e.preventDefault();
@@ -82,6 +83,7 @@ function pickAt(i) {
 function selectItems(node) {
   return [...node.options].map((o) => ({
     label: o.textContent,
+    icon: node.iconFor?.(o.value),
     chosen: o.selected,
     disabled: o.disabled,
     run: () => {

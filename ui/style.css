@@ -273,6 +273,9 @@ dialog::backdrop { background: #0009; }
 .option::after { content: ""; margin-left: auto; width: 14px; flex: none; text-align: right; color: var(--accent); }
 .option.chosen::after { content: "✓"; }
 .option.at { background: var(--line2); }
+.option .logo, .pick .logo { flex: none; width: 14px; height: 14px; }
+.pick { display: inline-flex; align-items: center; gap: 4px; }
+.pick[hidden] { display: none; }
 .option.off { opacity: .4; cursor: default; }
 .tip { padding: 6px 10px; border-radius: var(--r-s); max-width: min(340px, calc(100vw - 16px)); white-space: pre-line; overflow-wrap: anywhere; font-size: 12px; pointer-events: none; overflow: hidden; animation: fade .14s ease-out; }
 @keyframes fade { from { opacity: 0; } }

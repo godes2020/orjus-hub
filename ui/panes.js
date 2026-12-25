@@ -92,7 +92,19 @@ function createPane(s) {
 
   p.write = el('input');
   p.write.type = 'checkbox';
+  p.providerSelect = el('select', 'mini');
+  p.providerSelect.title = T('Провайдер');
+  p.providerSelect.iconFor = (key) => logo(key);
+  // another provider means a new session with this history, so it is confirmed in a dialog first
+  p.providerSelect.onchange = () => {
+    const to = p.providerSelect.value;
+    p.providerSelect.value = p.session.provider;
+    transferDialog(p, to);
+  };
+  p.providerLogo = el('span', 'logo');
+  p.modelLogo = el('span', 'logo');
   p.modelSelect = el('select', 'mini');
+  p.modelSelect.iconFor = (id) => modelLogo(id || p.session.model, p.session.provider);
   p.modelSelect.title = T('Модель');
   p.modelSelect.onchange = () => { p.tune.model = p.modelSelect.value; p.tune.effort = ''; drawTune(p); };
   p.effortSelect = el('select', 'mini');
@@ -109,7 +121,7 @@ function createPane(s) {
     p.scroll,
     el('footer', 'composer', p.note, p.previews,
       el('div', 'send-row', p.attach, p.input, p.sendButton, picker),
-      el('div', 'tools-row', p.folder, el('label', 'dim', p.write, T(' менять файлы')), el('span', 'grow'), p.modelSelect, p.effortSelect, p.contextRing, p.limitRing))));
+      el('div', 'tools-row', p.folder, el('label', 'dim', p.write, T(' менять файлы')), el('span', 'grow'), el('span', 'pick', p.providerLogo, p.providerSelect), el('span', 'pick', p.modelLogo, p.modelSelect), p.effortSelect, p.contextRing, p.limitRing))));
   p.sidePanel = el('aside', 'pane-side');
   p.sidePanel.hidden = true;
   p.body.append(p.sidePanel);
@@ -291,11 +303,21 @@ function drawTune(p) {
     node.replaceChildren(...pairs.map(([v, label]) => { const o = el('option', '', label); o.value = v; return o; }));
     node.value = value;
   };
-  options(p.modelSelect, [['', modelName(p.session.model) || T('Модель как была')], ...list.map((m) => [m.id, modelName(m.id)])], p.tune.model);
+  const own = p.session.provider;
+  const keys = canStart();
+  options(p.providerSelect, (keys.includes(own) ? keys : [own, ...keys]).map((k) => [k, provider(k).name]), own);
+  options(p.modelSelect, [['', modelName(p.session.model) || T('Модель как была')], ...list.filter((m) => m.id !== p.session.model).map((m) => [m.id, modelName(m.id)])], p.tune.model);
   const chosen = list.find((m) => m.id === (p.tune.model || p.session.model));
   const efforts = chosen?.efforts || [...new Set(list.flatMap((m) => m.efforts))];
   options(p.effortSelect, [['', T('Размышление: как было')], ...efforts.map((e) => [e, T`Размышление: ${EFFORTS[e] || e}`])], p.tune.effort);
   p.modelSelect.hidden = !list.length;
+  p.modelLogo.parentElement.hidden = !list.length;
+  const shown = `${own} ${chosen?.id || p.session.model}`;
+  if (p.modelLogo.dataset.key !== shown) {
+    p.modelLogo.dataset.key = shown;
+    p.providerLogo.replaceChildren(...logo(own).childNodes);
+    p.modelLogo.replaceChildren(...modelLogo(chosen?.id || p.session.model, own).childNodes);
+  }
   p.effortSelect.hidden = !efforts.length;
 }
 

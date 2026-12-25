@@ -123,6 +123,8 @@ function targetPicker(current) {
   const model = select([], '', () => efforts());
   const effort = select([], '');
   const logoBox = el('span', 'logo');
+  prov.iconFor = (key) => logo(key);
+  model.iconFor = (id) => modelLogo(id, prov.value);
   const options = (node, pairs) => node.replaceChildren(...pairs.map(([v, label]) => { const o = el('option', '', label); o.value = v; return o; }));
   const efforts = () => {
     const found = modelsFor(prov.value).find((m) => m.id === model.value);
@@ -148,9 +150,9 @@ async function transcript(id) {
   return parts.join('\n\n').slice(-40000);
 }
 
-function transferDialog(p) {
+function transferDialog(p, to) {
   const dialog = $('dialog');
-  const target = targetPicker(p.session.provider);
+  const target = targetPicker(to || p.session.provider);
   const error = el('p', 'bad');
   const go = button(T('Перенести'), async () => {
     go.disabled = true;
