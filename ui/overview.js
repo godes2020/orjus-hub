@@ -32,7 +32,25 @@ function sessionFacts(key) {
 // only Claude accounts and Codex report how much of the plan is used
 const hasLimits = (key) => key === 'codex' || (S.found.claude.includes(key) && key !== 'free');
 
+// what was spent here, counted from the logs: known for every provider, unlike the plan's remainder
+function usageRows(key) {
+  if (!S.usage) return [el('div', 'note', T('Считаю расход по журналам…'))];
+  const u = S.usage[key];
+  const line = (name, sum) => {
+    const row = kv(name, sum?.answers ? T`${tokens(sum.new)} токенов · ответов ${sum.answers}` : '0');
+    if (sum?.answers) row.title = T`Из кэша прочитано ещё ${tokens(sum.cache)}`;
+    return row;
+  };
+  const rows = [line(T('Расход за 5 часов'), u?.h5), line(T('Расход за 7 дней'), u?.week)];
+  rows.push(el('div', 'note', T('Посчитано по журналам этого ПК. Это расход, а не остаток лимита.')));
+  return rows;
+}
+
 function limitRows(key) {
+  return [...planRows(key), ...usageRows(key)];
+}
+
+function planRows(key) {
   if (!hasLimits(key)) return [kv(T('Лимит подписки'), T('провайдер не сообщает'))];
   const state = S.limits[key];
   const t = S.settings.limits[key] || {};
@@ -66,14 +84,14 @@ function gatewayCards() {
       kv(T('Вызовы сегодня'), T`${num(st.usage?.today?.calls)} (ошибок ${num(st.usage?.today?.failed)})`),
       kv(T('Токены сегодня'), `${num(st.usage?.today?.inTokens)} / ${num(st.usage?.today?.outTokens)}`),
       kv(T('Запросов за окно'), T`${num(st.rate?.usedInWindow)} из ${num(st.rate?.limit)} за ${num(st.rate?.windowSec)} с`)),
-    card('openrouter', 'OpenRouter', ...sessionFacts('openrouter'), ...(or && !or.error ? [
+    card('openrouter', 'OpenRouter', ...sessionFacts('openrouter'), ...usageRows('openrouter'), ...(or && !or.error ? [
       kv(T('Потрачено всего'), money(or.usage)),
       kv(T('Сегодня'), money(or.usage_daily)),
       kv(T('Лимит ключа'), or.limit == null ? T('без лимита') : money(or.limit)),
       kv(T('Остаток'), or.limit_remaining == null ? T('неизвестно') : money(or.limit_remaining)),
       kv(T('Суточный сброс'), when(reset.getTime() / 1000)),
     ] : [kv(T('Ключ'), T('неизвестно')), el('div', 'note', or?.error || T('Шлюз не вернул данные'))]), ...models('open_router/')),
-    card('nvidia', 'NVIDIA NIM', ...sessionFacts('nvidia'), kv(T('Остаток лимита'), T('неизвестно')), el('div', 'note', T('NVIDIA не отдаёт остаток.')), ...models('nvidia_nim/')),
+    card('nvidia', 'NVIDIA NIM', ...sessionFacts('nvidia'), ...usageRows('nvidia'), kv(T('Остаток лимита'), T('неизвестно')), el('div', 'note', T('NVIDIA не отдаёт остаток.')), ...models('nvidia_nim/')),
   ];
 }
 

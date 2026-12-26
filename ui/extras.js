@@ -23,11 +23,20 @@ function modelLogo(model, fallback) {
 // "nvidia/nemotron-3-super:free" reads as "nemotron 3 super", "claude-opus-5-6" as "Claude Opus 5.6"
 function modelName(model) {
   if (!model) return '';
+  const known = Object.values(S.models).flat().find((m) => m.id === model || m.id === model.split('#')[0]);
+  if (known?.name && known.name !== known.id) return known.name;
   const short = model.split('#')[0].split('/').pop().replace(/:free$|-free$/, '').replace(/-\d{8}$/, '');
   const claude = /^(?:claude-)?(opus|sonnet|haiku|fable)-?([\d-]*)/i.exec(short);
   if (claude) return `Claude ${claude[1][0].toUpperCase()}${claude[1].slice(1)}${claude[2] ? ' ' + claude[2].replace(/-/g, '.') : ''}`;
   if (/^gpt/i.test(short)) return short.replace(/^gpt/i, 'GPT').replace(/-([a-z])/g, (_, c) => ' ' + c.toUpperCase());
   return short.replace(/-/g, ' ');
+}
+
+// exact numbers: context window, longest answer, price per million tokens
+function modelInfo(m) {
+  if (!m) return '';
+  const price = m.price_in == null ? '' : m.price_in === 0 && m.price_out === 0 ? T('бесплатно') : `${m.price_from ? '≥' : ''}$${m.price_in} / $${m.price_out}`;
+  return [m.window ? T`окно ${tokens(m.window)}` : '', m.output ? T`ответ ${tokens(m.output)}` : '', price].filter(Boolean).join(' · ');
 }
 
 function modelsFor(key) {
@@ -64,6 +73,8 @@ function limitPopup(key) {
   return el('div', '', el('b', '', T`Лимиты · ${provider(key).name}`), ...limitRows(key));
 }
 
+const WINDOW_FROM = { log: T('из журнала'), docs: T('из документации модели'), opencode: T('из OpenCode') };
+
 function contextPopup(p) {
   const s = p.session;
   const threshold = S.settings.limits[s.provider]?.context;
@@ -75,6 +86,7 @@ function contextPopup(p) {
     kv(T('Занято'), s.context ? (limit ? T`${tokens(s.context)} из ${tokens(limit)} (${Math.round((100 * s.context) / limit)}%)` : T`${tokens(s.context)} токенов`) : T('неизвестно')),
     limit ? el('div', 'meter', bar) : el('div', 'note', T('Размер окна эта программа не записывает. Задайте порог в настройках, и появится процент.')),
     s.window ? kv(T('Окно модели'), tokens(s.window)) : null,
+    s.window && WINDOW_FROM[s.window_from] ? kv(T('Откуда окно'), WINDOW_FROM[s.window_from]) : null,
     threshold ? kv(T('Ваш порог'), tokens(threshold)) : null,
     threshold && s.context ? kv(T('До порога'), tokens(Math.max(0, threshold - s.context))) : null,
     el('div', 'note', T('Разбивку по сообщениям, инструментам и памяти программы в свои журналы не пишут.')));
@@ -125,14 +137,14 @@ function targetPicker(current) {
   const logoBox = el('span', 'logo');
   prov.iconFor = (key) => logo(key);
   model.iconFor = (id) => modelLogo(id, prov.value);
-  const options = (node, pairs) => node.replaceChildren(...pairs.map(([v, label]) => { const o = el('option', '', label); o.value = v; return o; }));
+  const options = (node, pairs) => node.replaceChildren(...pairs.map(([v, label, info]) => { const o = el('option', '', label); o.value = v; if (info) o.dataset.info = info; return o; }));
   const efforts = () => {
     const found = modelsFor(prov.value).find((m) => m.id === model.value);
     options(effort, [['', T('по умолчанию')], ...(found?.efforts || []).map((e) => [e, EFFORTS[e] || e])]);
     logoBox.replaceChildren(modelLogo(model.value, prov.value));
   };
   const fill = () => {
-    options(model, [['', T('по умолчанию')], ...modelsFor(prov.value).map((m) => [m.id, modelName(m.id)])]);
+    options(model, [['', T('по умолчанию')], ...modelsFor(prov.value).map((m) => [m.id, modelName(m.id), modelInfo(m)])]);
     efforts();
   };
   fill();

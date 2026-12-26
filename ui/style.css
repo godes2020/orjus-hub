@@ -288,3 +288,53 @@ select { appearance: none; cursor: pointer; padding-right: 22px !important; back
 .command code { padding: 6px 9px; overflow-wrap: anywhere; user-select: text; }
 .guide { width: 100%; }
 .guide ol { margin: 8px 0 4px; padding: 0 14px 0 30px; display: grid; gap: 9px; }
+
+/* icons */
+.ico { width: 15px; height: 15px; flex: none; vertical-align: -3px; }
+.icon { display: inline-grid; place-items: center; }
+.send, .round { display: grid; place-items: center; flex: none; }
+.send .ico, .round .ico { width: 17px; height: 17px; }
+.chip .ico, .write .ico { width: 12px; height: 12px; vertical-align: -2px; }
+.chip .label { margin-left: 4px; }
+.write .ico { display: none; }
+.option small { margin-left: auto; padding-left: 14px; color: var(--dim); font-size: 11px; }
+.option small ~ small { display: none; }
+.option:has(small)::after { margin-left: 0; }
+.menu-list:has(small) { max-width: min(600px, calc(100vw - 16px)); }
+
+/* the hint is cut with dots instead of wrapping and scrolling */
+.send-row textarea:placeholder-shown { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.send-row textarea::placeholder { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* the whole left part folded away */
+.fold-btn { flex: none; width: 34px; height: 26px; display: grid; place-items: center; border-radius: var(--r-s); color: var(--dim); }
+.fold-btn:hover { color: var(--text); background: var(--card); }
+#unfold { display: none; position: fixed; left: 0; top: 50%; z-index: 6; width: 16px; height: 44px; place-items: center; padding: 0; background: var(--card); border: 1px solid var(--line2); border-left: 0; border-radius: 0 var(--r-m) var(--r-m) 0; color: var(--dim); opacity: .7; }
+#unfold:hover { opacity: 1; color: var(--text); }
+body.no-panel, body.no-panel.no-side { grid-template-columns: 1fr; padding-left: 16px; box-sizing: border-box; }
+body.no-panel #rail, body.no-panel #side { display: none; }
+body.no-panel #unfold { display: grid; }
+
+/* small chats: fewer words, smaller letters, icons */
+@container (max-width: 430px) {
+  .pane-head { padding: 3px 5px 3px 8px; gap: 5px; }
+  .titles b { font-size: 12px; }
+  .titles small { display: none; }
+  .scroll { padding: 6px 8px 8px; }
+  .messages { font-size: 12px; gap: 5px; }
+  .composer { padding: 5px 6px 6px; gap: 4px; }
+  .send-row { gap: 4px; }
+  .send-row textarea { font-size: 12px; padding: 4px 8px; }
+  .send, .round { width: 27px; height: 27px; }
+  .tools-row { gap: 3px; flex-wrap: nowrap; }
+  .tools-row .label, .tools-row .grow + .pick .logo { display: none; }
+  .tools-row .write .ico { display: block; }
+  .chip { padding: 2px 5px; }
+  /* a list shrinks to its logo and opens as usual */
+  .tools-row .pick { position: relative; }
+  .tools-row .pick .logo, .tools-row .grow + .pick .logo { display: block; position: absolute; left: 4px; top: 50%; translate: 0 -50%; pointer-events: none; }
+  .tools-row .pick select.mini { width: 23px; height: 21px; max-width: 23px; color: transparent; background-image: none; padding: 0 !important; }
+  .tools-row > select.mini { width: 56px; flex: 0 1 56px; min-width: 0; text-overflow: ellipsis; }
+  .send-note { font-size: 10.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .send-note .signin-note .note { display: none; }
+}

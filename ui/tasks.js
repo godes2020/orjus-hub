@@ -65,7 +65,7 @@ function drawTasks() {
     el('div', 'board', ...COLUMNS.map(([key, name, mark]) => {
       const list = S.tasks.filter((t) => t.status === key);
       const column = el('section', 'column ' + key,
-        el('h3', '', `${mark} ${name} `, el('span', 'dim', list.length), el('span', 'grow'), iconButton('＋', T('Добавить сюда'), () => taskDialog(null, key))),
+        el('h3', '', `${mark} ${name} `, el('span', 'dim', list.length), el('span', 'grow'), iconButton('plus', T('Добавить сюда'), () => taskDialog(null, key))),
         ...list.map(taskCard));
       column.addEventListener('dragover', (e) => { if (dragTask) { e.preventDefault(); column.classList.add('drop'); } });
       column.addEventListener('dragleave', (e) => { if (!column.contains(e.relatedTarget)) column.classList.remove('drop'); });

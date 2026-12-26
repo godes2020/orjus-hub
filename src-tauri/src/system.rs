@@ -66,32 +66,41 @@ pub fn processes() -> Vec<Proc> {
     out
 }
 
-/// Claude takes aliases; Codex and OpenCode tell their own lists.
+/// Every model each program offers on this PC, with its numbers.
 pub fn models() -> Value {
-    let item = |id: &str, efforts: &[&str]| json!({"id": id, "efforts": efforts});
-    let claude: Vec<Value> = ["opus", "sonnet", "haiku", "fable"].iter().map(|m| item(m, &["low", "medium", "high", "xhigh", "max"])).collect();
+    use crate::catalog::Info;
     let cache = std::fs::read_to_string(crate::sources::home().join(".codex/models_cache.json")).unwrap_or_default();
-    let codex: Vec<Value> = serde_json::from_str::<Value>(&cache)
+    let codex: Vec<Info> = serde_json::from_str::<Value>(&cache)
         .ok()
         .and_then(|v| v["models"].as_array().cloned())
         .unwrap_or_default()
         .iter()
         .filter(|m| m["visibility"] == "list")
         .filter_map(|m| {
-            let efforts: Vec<&str> = m["supported_reasoning_levels"].as_array()?.iter().filter_map(|e| e["effort"].as_str()).collect();
-            Some(item(m["slug"].as_str()?, &efforts))
+            let id = m["slug"].as_str()?;
+            Some(Info {
+                id: id.into(),
+                name: m["display_name"].as_str().unwrap_or(id).into(),
+                efforts: m["supported_reasoning_levels"].as_array()?.iter().filter_map(|e| e["effort"].as_str().map(String::from)).collect(),
+                window: m["context_window"].as_u64().unwrap_or(0),
+                ..Info::default()
+            })
         })
         .collect();
-    let mut c = crate::send::cli("opencode", "opencode");
-    let opencode: Vec<Value> = c
-        .arg("models")
-        .stdin(std::process::Stdio::null())
-        .output()
-        .map(|o| String::from_utf8_lossy(&o.stdout).lines().map(str::trim).filter(|l| l.contains('/') && crate::send::model_ok(l)).map(|l| item(l, &["low", "medium", "high"])).collect())
-        .unwrap_or_default();
+    let mut opencode = crate::catalog::opencode();
+    if opencode.is_empty() {
+        // the service did not answer: names only
+        let mut c = crate::send::cli("opencode", "opencode");
+        opencode = c
+            .arg("models")
+            .stdin(std::process::Stdio::null())
+            .output()
+            .map(|o| String::from_utf8_lossy(&o.stdout).lines().map(str::trim).filter(|l| l.contains('/') && crate::send::model_ok(l)).map(|l| Info { id: l.into(), name: l.into(), ..Info::default() }).collect())
+            .unwrap_or_default();
+    }
     // the gateway maps these names to its free tiers
-    let free: Vec<Value> = ["sonnet", "opus", "haiku"].iter().map(|m| item(m, &[])).collect();
-    json!({"claude": claude, "codex": codex, "opencode": opencode, "free": free})
+    let free: Vec<Info> = [("sonnet", "Sonnet"), ("opus", "Opus"), ("haiku", "Haiku")].iter().map(|(id, name)| Info { id: (*id).into(), name: (*name).into(), ..Info::default() }).collect();
+    json!({"claude": crate::catalog::claude(), "codex": codex, "opencode": opencode, "free": free})
 }
 
 pub fn no_signin() -> &'static str {

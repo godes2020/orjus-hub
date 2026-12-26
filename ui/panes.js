@@ -34,12 +34,19 @@ function remember() {
   localStorage.setItem('panes', JSON.stringify(panes.map((p) => ({ id: p.id, w: p.w, h: p.h }))));
 }
 
-function iconButton(text, title, click, cls) {
-  const b = el('button', 'icon' + (cls ? ' ' + cls : ''), text);
+function iconButton(name, title, click, cls) {
+  const b = el('button', 'icon' + (cls ? ' ' + cls : ''), icon(name));
   b.title = title;
   b.setAttribute('aria-label', title);
   b.onclick = click;
   return b;
+}
+
+// on a narrow chat only the pencil is left of the words
+function writeLabel(p) {
+  const label = el('label', 'dim write', p.write, icon('edit'), el('span', 'label', T(' менять файлы')));
+  label.title = T('Разрешить менять файлы');
+  return label;
 }
 
 function createPane(s) {
@@ -49,10 +56,10 @@ function createPane(s) {
   p.sub = el('small', 'dim ellipsis');
   p.dot = el('span', 'dot');
   p.head = el('header', 'pane-head', p.dot, p.logo, el('span', 'grow titles', p.title, p.sub),
-    iconButton('▤', T('Боковая панель'), () => { p.side = !p.side; drawSide(p); }),
-    iconButton('⇄', T('Перенести на другую модель или провайдера'), () => transferDialog(p)),
-    iconButton('⤢', T('Развернуть или свернуть'), () => { p.big = !p.big; layout(); }),
-    iconButton('✕', T('Убрать с экрана'), () => closePane(p)));
+    iconButton('side', T('Боковая панель'), () => { p.side = !p.side; drawSide(p); }),
+    iconButton('move', T('Перенести на другую модель или провайдера'), () => transferDialog(p)),
+    iconButton('grow', T('Развернуть или свернуть'), () => { p.big = !p.big; layout(); }),
+    iconButton('close', T('Убрать с экрана'), () => closePane(p)));
   p.head.draggable = true;
   p.head.addEventListener('dragstart', (e) => { dragged = p; e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', p.id); });
   p.head.addEventListener('dragend', () => { dragged = null; });
@@ -86,8 +93,8 @@ function createPane(s) {
   picker.multiple = true;
   picker.hidden = true;
   picker.onchange = () => { addFiles(p, picker.files); picker.value = ''; };
-  p.attach = iconButton('＋', T('Прикрепить файл, картинку, видео или аудио'), () => picker.click(), 'round');
-  p.sendButton = el('button', 'send', '↑');
+  p.attach = iconButton('plus', T('Прикрепить файл, картинку, видео или аудио'), () => picker.click(), 'round');
+  p.sendButton = el('button', 'send', icon('send'));
   p.sendButton.onclick = () => (S.jobs[p.job]?.running ? invoke('stop', { id: p.job }) : sendMessage(p));
 
   p.write = el('input');
@@ -121,7 +128,7 @@ function createPane(s) {
     p.scroll,
     el('footer', 'composer', p.note, p.previews,
       el('div', 'send-row', p.attach, p.input, p.sendButton, picker),
-      el('div', 'tools-row', p.folder, el('label', 'dim', p.write, T(' менять файлы')), el('span', 'grow'), el('span', 'pick', p.providerLogo, p.providerSelect), el('span', 'pick', p.modelLogo, p.modelSelect), p.effortSelect, p.contextRing, p.limitRing))));
+      el('div', 'tools-row', p.folder, writeLabel(p), el('span', 'grow'), el('span', 'pick', p.providerLogo, p.providerSelect), el('span', 'pick', p.modelLogo, p.modelSelect), p.effortSelect, p.contextRing, p.limitRing))));
   p.sidePanel = el('aside', 'pane-side');
   p.sidePanel.hidden = true;
   p.body.append(p.sidePanel);
@@ -211,7 +218,7 @@ function preview(item) {
 function drawFiles(p) {
   p.previews.replaceChildren(...p.files.map((item, i) => {
     const box = el('figure', 'preview', preview(item), el('figcaption', 'ellipsis', item.name),
-      iconButton('✕', T('Убрать'), () => { p.files.splice(i, 1); drawFiles(p); }, 'remove'));
+      iconButton('close', T('Убрать'), () => { p.files.splice(i, 1); drawFiles(p); }, 'remove'));
     box.title = item.name;
     return box;
   }));
@@ -311,13 +318,13 @@ function drawTune(p) {
     const key = JSON.stringify([pairs, value]);
     if (node.dataset.key === key) return;
     node.dataset.key = key;
-    node.replaceChildren(...pairs.map(([v, label]) => { const o = el('option', '', label); o.value = v; return o; }));
+    node.replaceChildren(...pairs.map(([v, label, info]) => { const o = el('option', '', label); o.value = v; if (info) o.dataset.info = info; return o; }));
     node.value = value;
   };
   const own = p.session.provider;
   const keys = canStart();
   options(p.providerSelect, (keys.includes(own) ? keys : [own, ...keys]).map((k) => [k, provider(k).name]), own);
-  options(p.modelSelect, [['', modelName(p.session.model) || T('Модель как была')], ...list.filter((m) => m.id !== p.session.model).map((m) => [m.id, modelName(m.id)])], p.tune.model);
+  options(p.modelSelect, [['', modelName(p.session.model) || T('Модель как была'), modelInfo(list.find((m) => m.id === p.session.model))], ...list.filter((m) => m.id !== p.session.model).map((m) => [m.id, modelName(m.id), modelInfo(m)])], p.tune.model);
   const chosen = list.find((m) => m.id === (p.tune.model || p.session.model));
   const efforts = chosen?.efforts || [...new Set(list.flatMap((m) => m.efforts))];
   options(p.effortSelect, [['', T('Размышление: как было')], ...efforts.map((e) => [e, T`Размышление: ${EFFORTS[e] || e}`])], p.tune.effort);
@@ -340,9 +347,10 @@ function drawRings(p) {
   p.contextRing.title = contextText(s);
   p.contextRing.classList.toggle('full', used >= 85);
   const top = topLimit(s.provider);
-  p.limitRing.hidden = !hasLimits(s.provider);
-  p.limitRing.style.setProperty('--p', top ? Math.round(top.used_percent) : 0);
-  p.limitRing.title = top ? T`${top.name}: занято ${Math.round(top.used_percent)}%` : T('Лимиты неизвестны');
+    p.limitRing.style.setProperty('--p', top ? Math.round(top.used_percent) : 0);
+  const spent = S.usage?.[s.provider];
+  p.limitRing.title = top ? T`${top.name}: занято ${Math.round(top.used_percent)}%`
+    : spent ? T`Расход за 5 часов: ${tokens(spent.h5.new)}, за 7 дней: ${tokens(spent.week.new)}` : T('Лимиты неизвестны');
   p.limitRing.classList.toggle('full', !!top && top.used_percent >= 85);
 }
 
@@ -382,10 +390,10 @@ function drawPane(p) {
   }
   const hub = S.settings.hubs.find((h) => h.session === p.id);
   p.title.textContent = hub ? `★ ${hub.name}` : s.title;
-  p.sub.textContent = [provider(s.groups[0]).short, modelName(s.model), VIA[s.via], contextText(s)].filter(Boolean).join(' · ');
+  p.sub.textContent = [contextText(s), modelName(s.model), provider(s.groups[0]).short, VIA[s.via]].filter(Boolean).join(' · ');
   p.head.title = T`${s.title}\n${s.project}\n${s.cwd}\n${STATE[s.state]} · изменена ${when(s.modified)}`;
   p.dot.className = 'dot ' + s.state;
-  p.folder.textContent = '🗀 ' + (s.project || T('папка'));
+  p.folder.replaceChildren(icon('folder'), el('span', 'label', s.project || T('папка')));
   p.folder.title = s.cwd;
 
   const job = S.jobs[p.job];
@@ -404,7 +412,10 @@ function drawPane(p) {
   p.input.disabled = !!blocked;
   p.attach.disabled = !!blocked;
   p.sendButton.disabled = !!blocked && !running;
-  p.sendButton.textContent = running ? '■' : '↑';
+  if (p.sendButton.dataset.glyph !== String(running)) {
+    p.sendButton.dataset.glyph = String(running);
+    p.sendButton.replaceChildren(icon(running ? 'stop' : 'send'));
+  }
   p.sendButton.title = running ? T('Остановить') : T('Отправить');
   p.sendButton.classList.toggle('stop', running);
   drawTune(p);

@@ -35,6 +35,8 @@ pub struct Session {
     pub via: &'static str,
     pub context: u64,
     pub window: u64,
+    /// where the window comes from: "log", "docs", "opencode" or empty
+    pub window_from: &'static str,
     pub title: String,
     pub project: String,
     pub cwd: String,
@@ -211,7 +213,7 @@ impl Store {
         meta
     }
 
-    fn found(&self) -> Vec<(String, PathBuf, Format)> {
+    pub(crate) fn found(&self) -> Vec<(String, PathBuf, Format)> {
         let mut out = Vec::new();
         for (provider, root) in claude_roots() {
             // chats lie in the project folder, subagents of a chat one level deeper
@@ -330,6 +332,7 @@ impl Store {
                 via: if provider == "free" { "background" } else { meta.via },
                 context: meta.context,
                 window: meta.window,
+                window_from: if meta.window > 0 { "log" } else { "" },
                 provider,
                 title,
                 project: project_name(&meta.cwd),
@@ -371,8 +374,17 @@ impl Store {
                 path: crate::opencode::db_path(),
                 format: Format::OpenCode,
                 window: 0,
+                window_from: "",
                 size: 0,
             });
+        }
+        // logs that do not name the window get it from the model
+        for s in out.iter_mut().filter(|s| s.window == 0) {
+            if let Some((window, from)) = crate::catalog::window(&s.model) {
+                // more in the context than the table allows: a long-context version answered
+                s.window = window.max(if s.context > window { 1_000_000 } else { 0 });
+                s.window_from = from;
+            }
         }
         // the user's own model-based providers add a filter, not a new source
         for p in crate::settings::load().providers.iter().filter(|p| p.kind == "model") {

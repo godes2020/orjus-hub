@@ -11,11 +11,7 @@ const BUILTIN = {
   free: { name: T('Шлюз бесплатных моделей'), short: T('Шлюз'), logo: 'huggingface', color: '#3ddc97' },
 };
 const ICONS = {
-  home: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="8" height="8" rx="2"/><rect x="13" y="3" width="8" height="8" rx="2"/><rect x="3" y="13" width="8" height="8" rx="2"/><rect x="13" y="13" width="8" height="8" rx="2"/></svg>',
-  all: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h10"/></svg>',
-  hubs: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="6" r="3"/><circle cx="5" cy="18" r="2.5"/><circle cx="19" cy="18" r="2.5"/><path d="M10 8.5 6 15.5M14 8.5l4 7"/></svg>',
-  tasks: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m4 6 2 2 3-4M4 16l2 2 3-4M13 6h7M13 16h7"/></svg>',
-  menu: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg>',
+  ...Object.fromEntries(['home', 'all', 'hubs', 'tasks', 'menu'].map((k) => [k, glyphMarkup(k, '')])),
   chats: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M9 4v16M15 4v16"/></svg>',
   settings: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2.4"/><circle cx="8" cy="17" r="2.4"/></svg>',
 };
@@ -52,6 +48,8 @@ function logo(key) {
   return box;
 }
 
+const icon = (name) => svg(glyphMarkup(name, 'ico'));
+
 const accent = (node, key) => { node.style.setProperty('--accent', provider(key).color); return node; };
 const pad = (n) => String(n).padStart(2, '0');
 const clock = (d) => `${pad(d.getHours())}:${pad(d.getMinutes())}`;
@@ -71,7 +69,7 @@ const tokens = (n) => (n >= 1e6 ? T`${(n / 1e6).toFixed(1)} млн` : n >= 1000 
 // percent only when the log names the window or the user set a context threshold
 function contextText(s) {
   if (!s.context) return T('контекст неизвестен');
-  if (s.window) return T`контекст ${Math.round((100 * s.context) / s.window)}% (${tokens(s.context)} из ${tokens(s.window)})`;
+  if (s.window) return T`контекст ${tokens(s.context)} из ${tokens(s.window)} (${Math.round((100 * s.context) / s.window)}%)`;
   const max = S.settings.limits[s.provider]?.context;
   return max ? T`контекст ${tokens(s.context)} из вашего порога ${tokens(max)}` : T`контекст ${tokens(s.context)} токенов`;
 }
@@ -97,7 +95,11 @@ function drawRail() {
   const list = (key) => S.view === 'chats' && S.filter === key;
   const onScreen = panes.filter((p) => !isHub(p.id)).length;
   const open = S.tasks.filter((t) => t.status !== 'done').length;
+  const fold = el('button', 'fold-btn', icon('panel-close'));
+  fold.title = T('Скрыть левую панель (Ctrl+B)');
+  fold.onclick = () => foldSide();
   $('rail').replaceChildren(
+    fold,
     button('home', T('Обзор'), S.view === 'home', () => show('home')),
     button('hubs', T('Главные'), S.view === 'hubs', () => show('hubs')),
     button('tasks', T`Задачи${open ? ' ' + open : ''}`, S.view === 'tasks', () => show('tasks')),
@@ -161,7 +163,7 @@ function drawList() {
       el('span', 'dot ' + s.state));
     main.title = `${s.title}\n${s.cwd}\n${STATE[s.state]}`;
     main.onclick = (e) => openPane(s, e.ctrlKey);
-    const add = el('button', 'row-add', open ? '✓' : '+');
+    const add = el('button', 'row-add', open ? '✓' : icon('plus'));
     add.title = open ? T('Уже на экране') : T('Добавить на экран');
     add.onclick = () => openPane(s, true);
     const row = el('div', 'row' + (open ? ' on' : ''), main, add);

@@ -21,6 +21,16 @@ document.addEventListener('click', closePopup);
 // a file dropped outside a chat must not replace the window
 for (const type of ['dragover', 'drop']) document.addEventListener(type, (e) => { if (e.dataTransfer?.types.includes('Files')) e.preventDefault(); });
 $('toggle-side').onclick = () => document.body.classList.toggle('no-side');
+
+// the whole left part away, so only the chats are seen
+function foldSide(hide = !document.body.classList.contains('no-panel')) {
+  document.body.classList.toggle('no-panel', hide);
+  localStorage.setItem('fold', hide ? '1' : '');
+  drawList();
+}
+$('unfold').replaceChildren(icon('panel'));
+$('unfold').onclick = () => foldSide(false);
+foldSide(!!localStorage.getItem('fold'));
 $('close-all').onclick = () => { while (panes.length) closePane(panes[0]); };
 
 // links from chats open in the normal browser, and only on click
@@ -33,6 +43,7 @@ document.addEventListener('keydown', (e) => {
   if (e.key === 'Enter') openLink(e);
   if (e.key === 'Escape') { closePopup(); if (e.target.tagName === 'TEXTAREA') e.target.blur(); }
   if (e.ctrlKey && e.key === ',') show('settings');
+  if (e.ctrlKey && e.code === 'KeyB') { e.preventDefault(); foldSide(); }
   if (e.ctrlKey && e.code === 'KeyN' && !$('dialog').open) { e.preventDefault(); newSession(); }
 });
 
@@ -91,6 +102,11 @@ async function start() {
   every(4000, refreshTasks);
   every(8000, async () => { S.procs = await invoke('processes'); drawOverview(); });
   every(60000, async () => { S.free = await invoke('free_gateway'); drawOverview(); });
+  every(120000, async () => {
+    S.usage = await invoke('usage');
+    drawOverview();
+    syncPanes();
+  });
   every(300000, async () => {
     await Promise.all(railKeys().filter(hasLimits).map(async (k) => {
       S.limits[k] = await invoke('limits', { provider: k });

@@ -2,6 +2,7 @@
 mod lang;
 mod accounts;
 mod attachments;
+mod catalog;
 mod extras;
 mod files;
 mod limits;
@@ -13,6 +14,7 @@ mod send;
 mod sources;
 mod system;
 mod tasks;
+mod usage;
 pub use tasks::cli as task_cli;
 
 use crate::lang::l10n;
@@ -53,6 +55,13 @@ async fn processes() -> Result<Vec<system::Proc>, String> {
 async fn limits(cache: State<'_, limits::Cache>, provider: String) -> Result<limits::State, String> {
     let cache = cache.inner().clone();
     off(move || cache.get(&provider)).await
+}
+
+/// Tokens spent here in the last 5 hours and 7 days, per provider.
+#[tauri::command]
+async fn usage(store: Shared<'_>, cache: State<'_, usage::Cache>) -> Result<std::collections::HashMap<String, usage::Use>, String> {
+    let (store, cache) = (store.inner().clone(), cache.inner().clone());
+    off(move || cache.get(store.found())).await
 }
 
 /// Accounts and sources that exist on this PC.
@@ -203,11 +212,13 @@ fn open_link(url: String) -> Result<(), String> {
 
 pub fn run() {
     settings::load(); // picks the language before the first message
+    std::thread::spawn(catalog::refresh);
     tauri::Builder::default()
         .manage(Arc::new(Store::default()))
         .manage(send::Jobs::default())
         .manage(limits::Cache::default())
-        .invoke_handler(tauri::generate_handler![sessions, chat, processes, limits, free_gateway, open_link, send, create, jobs, stop, sources_found, settings_get, settings_save, models, tasks_get, tasks_apply, attach_save, open_folder, plugins, plugin_set, scan_report, accounts_list, account_add, account_remove, account_show, account_login, account_status])
+        .manage(usage::Cache::default())
+        .invoke_handler(tauri::generate_handler![sessions, chat, processes, limits, usage, free_gateway, open_link, send, create, jobs, stop, sources_found, settings_get, settings_save, models, tasks_get, tasks_apply, attach_save, open_folder, plugins, plugin_set, scan_report, accounts_list, account_add, account_remove, account_show, account_login, account_status])
         // the window never leaves the bundled page
         .plugin(
             tauri::plugin::Builder::<tauri::Wry>::new("stay")

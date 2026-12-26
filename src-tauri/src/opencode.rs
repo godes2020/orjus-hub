@@ -38,6 +38,39 @@ pub fn count() -> Option<usize> {
     c.query_row("select count(*) from session_v2 where time_archived is null", [], |r| r.get::<_, i64>(0)).ok().map(|n| n as usize)
 }
 
+pub struct Spent {
+    pub id: String,
+    pub time: i64,
+    pub provider: String,
+    pub new: u64,
+    pub cache: u64,
+}
+
+/// Tokens of every answer since `from` (seconds).
+pub fn spent(from: i64) -> Vec<Spent> {
+    if !db_path().is_file() {
+        return Vec::new();
+    }
+    let run = || -> rusqlite::Result<Vec<Spent>> {
+        let c = open()?;
+        let mut q = c.prepare("select id, time_created, data from session_message where type = 'assistant' and time_created >= ?1")?;
+        let rows = q.query_map([from * 1000], |r| {
+            let data = json(r.get(2)?);
+            let n = |v: &Value| v.as_u64().unwrap_or(0);
+            let t = &data["tokens"];
+            Ok(Spent {
+                id: r.get(0)?,
+                time: r.get::<_, i64>(1)? / 1000,
+                provider: data["model"]["providerID"].as_str().unwrap_or("").into(),
+                new: n(&t["input"]) + n(&t["output"]) + n(&t["reasoning"]) + n(&t["cache"]["write"]),
+                cache: n(&t["cache"]["read"]),
+            })
+        })?;
+        rows.collect()
+    };
+    run().unwrap_or_default()
+}
+
 pub fn list() -> Vec<Row> {
     if !db_path().is_file() {
         return Vec::new();

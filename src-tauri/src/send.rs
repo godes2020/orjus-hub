@@ -67,7 +67,7 @@ impl Tune {
         if !model_ok(&self.model) {
             return Err(l10n("The model name has characters that are not allowed", "В названии модели есть недопустимые знаки").into());
         }
-        if !matches!(self.effort.as_str(), "" | "minimal" | "low" | "medium" | "high" | "xhigh" | "max" | "ultra" | "persistent") {
+        if !matches!(self.effort.as_str(), "" | "minimal" | "low" | "medium" | "high" | "xhigh" | "max" | "ultra" | "persistent" | "none") {
             return Err(l10n("Unknown thinking level", "Неизвестный уровень размышления").into());
         }
         Ok(())

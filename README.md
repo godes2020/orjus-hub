@@ -11,7 +11,9 @@ The interface is English by default. Russian is in **Menu → Settings → Langu
 - Finds sessions by itself at start. Nothing to import.
 - Several chats on screen at once; panes can be dragged and resized.
 - Send messages, start sessions, pick model and thinking level, attach files, stop.
-- Limits and context where the provider reports them; your own thresholds that block sending.
+- Limits where the provider reports them; your own thresholds that block sending.
+- Context as "used of total" for each model, and tokens spent in the last 5 hours and 7 days counted from local logs.
+- Model list with context window, longest answer and price where known.
 - Task board and "lead chats" that hand tasks to other providers.
 - Themes: dark, light, OLED and your own; rounded or sharp corners.
 - Any number of Claude accounts: you sign in yourself in a terminal.
@@ -78,3 +80,5 @@ cargo +stable-x86_64-pc-windows-msvc test -j 4 --manifest-path src-tauri\Cargo.t
 ## Icons
 
 Logos: [`@lobehub/icons-static-svg`](https://www.npmjs.com/package/@lobehub/icons-static-svg), MIT (© LobeHub). Trademarks belong to their owners. This project is not affiliated with Anthropic, OpenAI or other providers.
+
+Icons: [`lucide-static`](https://lucide.dev), ISC (© Lucide Contributors).
